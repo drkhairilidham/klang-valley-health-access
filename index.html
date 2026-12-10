@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clinics everywhere, care that costs: the Klang Valley squeeze</title>
+<meta name="claude:search" content="An interactive map of the Klang Valley (Selangor, Kuala Lumpur, Putrajaya) comparing public and private GP access with a tiered E2SFCA model and a Squeeze Index that weighs private-only access against household income, by state constituency (DUN) and hexagon. Includes peak-hour and subsidy-panel scenarios, a ranked constituency table and a plain-language guide to the GIS methods.">
+<meta name="description" content="In the Klang Valley, about four in five GP doctors within a short drive work in private clinics. A constituency-level map of who is squeezed between crowded public clinics and private fees.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Clinics everywhere, care that costs: the Klang Valley squeeze">
+<meta property="og:description" content="A tiered access map of public and private GP clinics for 68 constituencies in Selangor, Kuala Lumpur and Putrajaya, weighted by household income.">
+<meta property="og:url" content="https://drkhairilidham.github.io/klang-valley-health-access/">
+<meta property="og:image" content="https://drkhairilidham.github.io/klang-valley-health-access/share-card.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a newspaper data story about money and medicine in the city, calm and exact, written for a learner.
+   IDEA: sister page to "Far from care in Sabah": same paper, same type, but the problem is the price tag, not the road.
+   PICTURE: a row of shop-lots, a clinic cross on almost every one, and one public clinic with a long queue.
+   COLOUR: paper white; forest green for access (more = deeper green); a rust ramp for the Squeeze; one vermilion accent. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#faf7ee,#09140f);--ink:light-dark(#121e17,#f1efe6);--mute:light-dark(#566158,#a4aea2);--line:light-dark(#e2ddcc,#24322a);
+  --panel:light-dark(#f2efe3,#111e17);--acc:light-dark(#1c5e3d,#a0c987);--hot:light-dark(#f34f08,#fc6b33);
+  --sea:light-dark(#e4eef0,#06100d);--land:light-dark(#e1dfd0,#1c2721);--out:light-dark(#d3d0bf,#17201b);
+  --sky1:light-dark(#faf7ee,#09140f);--sky2:light-dark(#f3e6d6,#1d1a14);--b1:light-dark(#e5dccb,#1a231d);--b2:light-dark(#d6c9b1,#222c25);
+  --b3:light-dark(#c3b296,#2b362e);--shop:light-dark(#efe6d4,#25302a);--awn:light-dark(#1c5e3d,#3c7f51);--q:light-dark(#566158,#a4aea2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0 0 .45em;font-optical-sizing:auto}
+h1{font-size:clamp(34px,5.4vw,62px);line-height:1.03;max-width:18ch;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.2vw,38px)}h3{font-size:18px;font-family:Inter,sans-serif}
+.band{padding:clamp(40px,6vw,96px) max(5vw,18px)}.wrap{max-width:1240px;margin:0 auto}
+.prose{max-width:680px}p{max-width:68ch}.mute{color:var(--mute)}small,.small{font-size:14px}
+a{color:var(--acc)}html{scroll-padding-top:24px}
+.hero{position:relative;min-height:clamp(560px,90vh,860px);display:flex;align-items:flex-start;overflow:hidden;background:var(--sky1)}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--bg) 8%,color-mix(in srgb,var(--bg) 70%,transparent) 42%,transparent 62%);pointer-events:none}
+.hero .wrap{position:relative;z-index:1;width:100%;padding:clamp(36px,7vw,96px) max(5vw,18px) 0}
+.kick{font-size:15px;font-weight:500;color:var(--mute);margin:0 0 18px}
+.dek{font-size:clamp(17px,1.6vw,20px);max-width:46ch;margin:0}
+.cue{position:absolute;z-index:1;left:max(5vw,18px);bottom:22px;font-size:14px;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);padding:6px 10px;border-radius:8px}
+.cue svg{position:static;width:18px;height:18px}
+@media(prefers-reduced-motion:no-preference){.cue svg{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{translate:0 5px}}}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 32px}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{border-top:1px solid var(--ink);padding-top:14px}
+.tile b{display:block;font:600 clamp(40px,5.2vw,68px)/1 Fraunces,Georgia,serif;letter-spacing:-.02em;margin-bottom:10px;white-space:nowrap}
+.tile:first-child b{color:var(--hot)}
+.tile span{font-size:15px;line-height:1.45;color:var(--mute);display:block;max-width:28ch}
+.figs2{display:flex;flex-wrap:wrap;gap:10px 40px;margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-size:15px;color:var(--mute)}
+.figs2 b{color:var(--ink);font-weight:600;font-size:18px;margin-right:6px}
+.intro{display:grid;grid-template-columns:minmax(0,680px) minmax(0,1fr);gap:40px;align-items:end}
+@media(max-width:900px){.intro{grid-template-columns:minmax(0,1fr)}}
+.nav{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px}
+.mapgrid{display:grid;grid-template-columns:310px minmax(0,1fr);gap:28px;align-items:start;margin-top:28px}
+@media(max-width:860px){.mapgrid{grid-template-columns:minmax(0,1fr)}.rail{order:2}}
+.rail{background:var(--panel);border-radius:12px;padding:20px;display:grid;gap:16px}
+label{font-size:14px;font-weight:500;display:block}
+select,input[type=range]{width:100%;font:16px Inter,sans-serif;min-height:44px;margin-top:4px;accent-color:var(--acc)}
+select{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.val{float:right;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400;min-height:32px}.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.fig{position:relative;height:min(78vh,720px);min-height:440px;border-radius:12px;overflow:hidden;background:var(--sea)}
+#map{position:absolute;inset:0}
+.callout{position:absolute;z-index:3;left:16px;top:16px;max-width:min(330px,calc(100% - 70px));background:var(--bg);color:var(--ink);border-radius:10px;padding:16px 18px;box-shadow:0 6px 28px #0003}
+.callout b.n{display:block;font:600 34px/1 Fraunces,Georgia,serif;color:var(--hot);margin:4px 0 6px}
+.callout p{font-size:15px;line-height:1.45;margin:0 0 12px}
+.callout button{min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);font:500 15px Inter,sans-serif;cursor:pointer}
+.callout .place{font-size:13px;font-weight:600;color:var(--mute)}
+@media(max-width:600px){.callout{top:auto;bottom:12px;left:12px;padding:12px 14px}.callout b.n{font-size:28px}}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:12px;font-size:13px}
+.legend i{display:inline-block;width:26px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+#tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;max-width:280px;box-shadow:0 4px 18px #0002;display:none;z-index:5}
+#detail{font-size:14px}#detail dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0}#detail dt{color:var(--mute)}#detail dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}
+th{font-weight:600;cursor:pointer;user-select:none}th[aria-sort]::after{content:" ↓"}
+.bar{display:inline-block;height:8px;background:var(--hot);border-radius:0 4px 4px 0;vertical-align:middle;margin-left:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 32px;margin-top:28px}
+.card{border-top:1px solid var(--ink);padding-top:14px}.card p{font-size:15px;margin:.3em 0}
+pre{background:var(--panel);border-radius:10px;padding:16px;font-size:13px;line-height:1.5;overflow-x:auto;position:relative}
+.copy{position:absolute;top:8px;right:8px;min-height:32px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;font:12px Inter,sans-serif;cursor:pointer}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.warn{border-left:3px solid var(--hot);padding:4px 12px;font-size:14px}
+.formula{font:500 16px/1.6 Inter,sans-serif;background:var(--panel);border-radius:10px;padding:14px 16px;max-width:680px}
+.qbars{display:grid;gap:10px;margin-top:18px;max-width:760px}.qrow{display:grid;grid-template-columns:120px minmax(0,1fr) 120px;gap:12px;align-items:center;font-size:14px}
+.qtrack{display:flex;height:22px;gap:2px}.qtrack span{display:block;height:100%}.qtrack span:first-child{border-radius:4px 0 0 4px}.qtrack span:last-child{border-radius:0 4px 4px 0}
+.qrow em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute)}
+footer{font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal}.stack td:empty{display:none}.qrow{grid-template-columns:90px minmax(0,1fr) 90px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hero">
+  <svg viewBox="0 0 1600 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+      <g id="cross"><rect x="-7" y="-2.5" width="14" height="5" rx="1"/><rect x="-2.5" y="-7" width="5" height="14" rx="1"/></g>
+      <g id="lot"><rect x="0" y="0" width="96" height="150" style="fill:var(--shop)"/><rect x="0" y="0" width="96" height="10" style="fill:var(--b3)"/>
+        <rect x="12" y="28" width="22" height="30" style="fill:var(--b2)"/><rect x="40" y="28" width="22" height="30" style="fill:var(--b2)"/><rect x="68" y="28" width="16" height="30" style="fill:var(--b2)"/>
+        <rect x="0" y="84" width="96" height="12" style="fill:var(--awn)"/><rect x="10" y="102" width="76" height="48" style="fill:var(--b2)"/></g>
+      <g id="person"><circle cx="0" cy="-30" r="5"/><rect x="-5" y="-24" width="10" height="24" rx="4"/></g>
+    </defs>
+    <rect width="1600" height="760" fill="url(#sky)"/>
+    <g transform="translate(0 70)">
+      <path style="fill:var(--b1)" d="M0 470 V330 H60 V290 H110 V350 H170 V250 H230 V320 H300 V210 H340 V190 H360 V210 H400 V300 H470 V270 H540 V340 H600 V230 H660 V180 H690 V230 H720 V320 H800 V260 H870 V300 H930 V200 H990 V310 H1060 V240 H1120 V160 H1150 V240 H1190 V300 H1260 V250 H1330 V320 H1400 V220 H1460 V290 H1530 V260 H1600 V470Z"/>
+      <path style="fill:var(--b2)" d="M0 500 V400 H90 V370 H160 V420 H250 V360 H330 V410 H420 V380 H520 V420 H610 V390 H700 V430 H820 V380 H900 V410 H1000 V370 H1080 V420 H1180 V390 H1280 V420 H1380 V380 H1480 V410 H1600 V500Z"/>
+      <g transform="translate(0 430)">
+        <use href="#lot" x="0"/><use href="#lot" x="100"/><use href="#lot" x="200"/><use href="#lot" x="300"/><use href="#lot" x="400"/><use href="#lot" x="500"/><use href="#lot" x="600"/>
+        <use href="#lot" x="1000"/><use href="#lot" x="1100"/><use href="#lot" x="1200"/><use href="#lot" x="1300"/><use href="#lot" x="1400"/><use href="#lot" x="1500"/>
+        <g style="fill:var(--awn)"><use href="#cross" x="48" y="72"/><use href="#cross" x="148" y="72"/><use href="#cross" x="348" y="72"/><use href="#cross" x="448" y="72"/><use href="#cross" x="648" y="72"/><use href="#cross" x="1048" y="72"/><use href="#cross" x="1148" y="72"/><use href="#cross" x="1348" y="72"/><use href="#cross" x="1448" y="72"/><use href="#cross" x="1548" y="72"/></g>
+        <!-- the public clinic -->
+        <rect x="712" y="-40" width="276" height="190" fill="#faf7ee"/><rect x="712" y="-40" width="276" height="16" style="fill:var(--b3)"/>
+        <rect x="740" y="0" width="220" height="12" style="fill:var(--hot)"/>
+        <rect x="818" y="80" width="64" height="70" style="fill:var(--b2)"/>
+      </g>
+      <rect y="580" width="1600" height="110" style="fill:var(--b3)"/>
+      <path d="M0 636 H1600" style="stroke:var(--sky1)" stroke-width="3" stroke-dasharray="26 22" opacity=".7"/>
+      <g style="fill:var(--q)"><use href="#person" x="860" y="582"/><use href="#person" x="884" y="584"/><use href="#person" x="906" y="582"/><use href="#person" x="930" y="585"/><use href="#person" x="952" y="582"/><use href="#person" x="976" y="584"/><use href="#person" x="1000" y="582"/><use href="#person" x="1024" y="585"/><use href="#person" x="1048" y="582"/><use href="#person" x="1072" y="584"/><use href="#person" x="1096" y="583"/><use href="#person" x="1120" y="585"/></g>
+    </g>
+  </svg>
+  <div class="wrap">
+    <p class="kick">Klang Valley, Malaysia · A healthcare access map</p>
+    <h1 id="headline">Clinics everywhere, care that costs</h1>
+    <p class="dek">There is a GP on almost every row of shop-lots. But most of them charge private fees, and the public clinics that don't are few and crowded. This map shows where that squeeze lands hardest.</p>
+  </div>
+  <a class="cue" href="#figures">See the numbers<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></a>
+</header>
+
+<section class="band" id="figures"><div class="wrap">
+  <div class="tiles" id="figs"><div class="tile"><b>…</b><span>Loading figures</span></div><div class="tile"><b>…</b><span></span></div><div class="tile"><b>…</b><span></span></div><div class="tile"><b>…</b><span></span></div></div>
+  <div class="figs2" id="figs2"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap intro">
+  <div class="prose">
+    <p>In rural Sabah the problem is distance. In the Klang Valley it isn't: almost everyone lives within ten minutes of a doctor. The question here is <b>whether that doctor is one the household can afford</b>. This page splits GP supply into tiers by who pays, measures access to each with the same method, and then asks: where is most of the nearby care private, in neighbourhoods where incomes are lower? That gap is the <b>Squeeze Index</b>.</p>
+    <p class="mute small">Sister page to <i>Far from care in Sabah</i>. Built from open data only. Views are personal and do not represent the Ministry of Health Malaysia.</p>
+  </div>
+  <nav class="nav" aria-label="Sections"><a href="#map-sec">Map</a><a href="#income">By income</a><a href="#zones">Constituency table</a><a href="#squeeze">The Squeeze Index</a><a href="#learn">Learn the GIS</a><a href="#assume">Assumptions</a><a href="#gaps">Data gaps</a><a href="#sources">Sources</a></nav>
+</div></section>
+
+<section class="band" id="map-sec" style="padding-top:0"><div class="wrap">
+  <h2>Where the squeeze lands</h2>
+  <p class="mute" style="margin:0" id="mapLede">Darker rust means more of the GP care within reach is private, in a constituency with lower household income. Orange outlines mark high-squeeze areas.</p>
+  <div class="mapgrid">
+  <div class="rail">
+    <div><label>Show the map as</label><div class="seg" role="group"><button id="vZone" aria-pressed="true">Constituencies</button><button id="vHex" aria-pressed="false">Hexagons</button></div></div>
+    <div><label for="metric">Colour the map by</label><select id="metric"></select></div>
+    <div><label>Traffic</label><div class="seg" role="group"><button id="sOff" aria-pressed="true">Off-peak</button><button id="sPeak" aria-pressed="false">Peak hour</button></div></div>
+    <div>
+      <p class="small mute" style="margin:0 0 2px">Scenarios</p>
+      <label for="panel">Private GPs on a subsidy panel (Tier 2) <span class="val" id="panelV"></span></label><input type="range" id="panel" min="0" max="100" step="5" value="0">
+      <label for="docs">Doctors per Klinik Kesihatan <span class="val" id="docsV"></span></label><input type="range" id="docs" min="2" max="20" step="1" value="6">
+      <label for="thr">Outline as high squeeze from <span class="val" id="thrV"></span></label><input type="range" id="thr" min="0.6" max="1.2" step="0.05" value="0.95">
+    </div>
+    <div><p class="small mute" style="margin:0 0 2px">Facilities on the map</p>
+      <label class="chk"><input type="checkbox" id="fPub" checked>Public clinics (Klinik Kesihatan, Komuniti)</label>
+      <label class="chk"><input type="checkbox" id="fGp">Private GP clinics</label>
+      <label class="chk"><input type="checkbox" id="fHos" checked>Public hospitals</label>
+      <label class="chk"><input type="checkbox" id="fXh">Private hospitals (approximate)</label></div>
+    <div id="detail" class="small mute">Tap or click an area for details.</div>
+  </div>
+  <div>
+    <div class="fig"><div id="map"></div><div id="tip"></div><div id="load">Loading map data…</div>
+      <div class="callout" id="callout" hidden><div class="place" id="coP">Seri Serdang (N.29)</div><b class="n" id="coN">…</b><p id="coT"></p><button id="coBtn">Close</button></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <p class="small mute" id="mapnote"></p>
+  </div>
+  </div>
+</div></section>
+
+<section class="band" id="income" style="background:var(--panel)"><div class="wrap">
+  <h2>Private GP supply follows income. Public supply doesn't.</h2>
+  <p class="mute prose">Doctors per 10,000 people within a 30-minute drive (distance-weighted), for constituencies grouped into fifths by median household income. Each group holds 13 or 14 constituencies. Follows the scenario settings above.</p>
+  <div class="qbars" id="qbars"></div>
+  <div class="legend"><span><i style="background:var(--acc)"></i>Public clinics plus any subsidised panel GPs</span><span><i style="background:var(--hot)"></i>Private GPs, paid out of pocket</span></div>
+  <p class="small mute" id="qnote"></p>
+</div></section>
+
+<section class="band" id="zones"><div class="wrap">
+  <h2>68 constituencies ranked by the Squeeze Index</h2>
+  <p class="mute">56 Selangor state seats (DUN) plus 11 Kuala Lumpur parliamentary seats and Putrajaya. Uses the settings above. Click a column heading to sort.</p>
+  <div class="scroll"><table class="stack" id="tab"></table></div>
+</div></section>
+
+<section class="band" id="squeeze" style="background:var(--panel)"><div class="wrap">
+  <h2>How the Squeeze Index works</h2>
+  <div class="prose">
+  <p>For each place we measure three kinds of access with the same method (E2SFCA, explained below): to <b>public clinics</b> (Tier 1), to <b>private GPs on a subsidy panel</b> (Tier 2) and to <b>all private GPs</b> (Tier 3). Each comes out as "doctors per 10,000 people that you can realistically reach".</p>
+  <p class="formula">Unprotected share = 1 − (public + panel) ÷ (public + all private)<br>Squeeze Index = unprotected share × (Klang Valley median income ÷ local median income)</p>
+  <p>So a constituency where 85% of nearby GP capacity is private scores 0.85 if its median income is exactly the Klang Valley middle (RM 8,908 a month). If incomes there are 25% lower, the same 85% becomes about 1.13. In a richer area it falls below 0.85, because private fees bite less. Read it as a ranking, not an absolute amount of hardship.</p>
+  <p>Income is the constituency median from the 2020 Census (DOSM). Everyone in a constituency gets the same income, so a poor estate inside a rich seat is invisible. That is the main weakness of the index.</p>
+  </div>
+</div></section>
+
+<section class="band" id="learn"><div class="wrap">
+  <h2>Learn the GIS behind this map</h2>
+  <p class="mute prose">New ideas on top of the Sabah page, in the order the analysis runs.</p>
+  <div class="cards">
+    <div class="card"><h3>1. Points of interest (POI) data</h3><p>There is no open list of private clinics in Malaysia. We used <b>Overture Maps places</b>, a free database of businesses built mostly from Meta (Facebook) pages. A <b>point of interest</b> is any named place with a location. We kept names like "Klinik", "Poliklinik" or "Clinic", dropped dental, vet, beauty, physio and public clinics, and merged duplicates within 250 m. POI data is messy: some clinics are missing, some have closed.</p></div>
+    <div class="card"><h3>2. Study area and edge effects</h3><p>People in Semenyih may use a clinic in Nilai. If we cut the map at the state line, border areas look worse than they are: this is the <b>edge effect</b>. So the road network, clinics and population all extend <b>15 km beyond</b> Selangor's boundary into Negeri Sembilan, Perak and Pahang. Only the 68 Klang Valley constituencies are scored.</p></div>
+    <div class="card"><h3>3. Projected coordinates</h3><p>Distances are measured in <b>UTM zone 47N (EPSG:32647)</b>, a flat grid in metres that fits the Peninsula's west coast. Sabah used zone 50N. Data is stored in latitude and longitude (EPSG:4326) and converted for measuring.</p></div>
+    <div class="card"><h3>4. Peak-hour networks</h3><p>A road network is a graph of junctions (nodes) and road pieces (edges), each with a weight in minutes. To mimic rush hour we keep the same graph and simply <b>slow the edges</b>: highways and main roads to about 40–50% of free speed, small streets less. Then the quickest routes are recalculated. Real traffic data would be better; these factors are assumptions you can see below.</p></div>
+    <div class="card"><h3>5. E2SFCA: access in distance bands</h3><p>2SFCA (used for Sabah) divides each clinic's capacity by everyone who can reach it, then adds up what each place can reach. The <b>Enhanced</b> version adds distance bands: clinics 0–10 minutes away count fully, 10–20 minutes count 68%, 20–30 minutes count 22% (weights from Luo &amp; Qi, 2009). Because the method adds things up, we can run it separately per tier and add tiers together.</p></div>
+    <div class="card"><h3>6. Two kinds of demand unit</h3><p>The model runs on about 18,000 population blocks of roughly 550 m, so demand sits where people actually live. Results are then summed into <b>hexagons</b> (H3 resolution 8, about 0.7 km²) and into <b>constituencies</b>. The answer can change with the shapes you choose; geographers call this the <b>modifiable areal unit problem</b>. Toggle the map between the two to see it.</p></div>
+    <div class="card"><h3>7. Polygon neighbours</h3><p>To test whether high-squeeze seats cluster, each constituency needs a list of neighbours. <b>Queen contiguity</b> counts two areas as neighbours if they share any border point (like a chess queen's moves). Putrajaya touches no other scored seat in the boundary file, so it is linked to its nearest one instead.</p></div>
+    <div class="card"><h3>8. Clusters (Local Moran's I)</h3><p>Moran's I across all 68 seats is 0.19 (p ≈ 0.01): high-squeeze seats sit together more than chance would give. <b>Local Moran's I</b> then labels each seat. "High-High" means a high-squeeze seat ringed by high-squeeze seats. Choose "Squeeze clusters" on the map. Clusters are calculated for the default settings only.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="assume" style="background:var(--panel)"><div class="wrap">
+  <h2>Assumptions and simplifications</h2>
+  <p class="mute">Each of these changes the answer. Those marked "slider" can be tested on the map.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>What</th><th style="text-align:left">Choice made</th><th style="text-align:left">Why it matters</th></tr></thead><tbody id="atab"></tbody></table></div>
+</div></section>
+
+<section class="band" id="gaps"><div class="wrap">
+  <h2>What this version can't show yet</h2>
+  <ul class="prose">
+    <li><b>Real subsidy panels.</b> The Iltizam Selangor Sihat (Selcare) and PeKa B40 panel lists aren't published as open data, so Tier 2 is a slider, not a map of real panel clinics. Note too that PeKa B40 mainly covers health screening, not everyday GP visits.</li>
+    <li><b>Real staffing.</b> Every Klinik Kesihatan is given the same number of doctors (slider). Large urban clinics have many more; small ones fewer.</li>
+    <li><b>Hospital crowding.</b> Bed use from KKMNOW is reported for only 10 of the 34 public hospitals in the area, and some large ones (Tengku Ampuan Rahimah Klang, Serdang, Banting) have no figures. Hospitals are shown as points with their bed use where known, but are not part of the index.</li>
+    <li><b>Prices and opening hours.</b> All private GPs are treated alike. Fees, 24-hour clinics and corporate panels (employer-paid care) are not modelled.</li>
+    <li><b>Public transport.</b> Trips are by car or motorbike only. Many lower-income households rely on buses and trains.</li>
+  </ul>
+</div></section>
+
+<section class="band" id="sources" style="background:var(--panel)"><div class="wrap">
+  <h2>Data sources</h2>
+  <ul class="small">
+    <li>Constituency boundaries (DUN, Parlimen) and 2020 Census by constituency, including median household income and poverty: DOSM, <a href="https://github.com/dosm-malaysia/data-open">data-open</a> (electoral_1_dun.geojson, electoral_0_parlimen.geojson, census_dun.csv, census_parlimen.csv). CC BY 4.0.</li>
+    <li>Public clinics and hospitals, registry as of 31 Dec 2025, and hospital bed use: Ministry of Health Malaysia, <a href="https://github.com/MoH-Malaysia/data-resources-public">data-resources-public</a> (facilities_master.csv, bedutil_facility.csv).</li>
+    <li>Private GP clinics and private hospitals: <a href="https://overturemaps.org">Overture Maps Foundation</a> places theme, release 2026-11-18 (mostly Meta sources), filtered by name. Approximate.</li>
+    <li>Road network: Overture Maps transportation theme, release 2026-11-18, derived mainly from OpenStreetMap (ODbL).</li>
+    <li>Population grid: Meta / CIESIN High Resolution Settlement Layer, 30 m, rescaled to 2020 Census constituency totals.</li>
+    <li>Distance-band weights: Luo W, Qi Y (2009). An enhanced two-step floating catchment area (E2SFCA) method. <i>Health &amp; Place</i> 15(4).</li>
+    <li>Hexagon grid: <a href="https://h3geo.org">H3</a>. Map: MapLibre GL JS. No background street map is shown on this page.</li>
+  </ul>
+  <p class="small mute">Views are personal and do not represent the Ministry of Health Malaysia.</p>
+</div></section>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/h3-js@4.1.0/dist/h3-js.umd.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>n==null||isNaN(n)?'n/a':Number(n).toLocaleString('en-MY',{maximumFractionDigits:d,minimumFractionDigits:d});
+const isDark=()=>document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
+// ramps: green = access (more is darker), rust = squeeze / private share (more is darker)
+const GL=['#dbecc8','#b7d6a4','#8ebd83','#63a068','#3c7f51','#1c5e3d','#063d29'],GD=['#163e2d','#20563a','#377249','#518e56','#76ac6a','#a0c987','#cbe5ad'];
+const RL=['#fbe0c8','#f6c39d','#ee9c68','#e0733d','#c4521f','#9a3a12','#6b250a'],RD=['#3a1a0c','#5c2810','#843816','#ad4b1c','#d5642a','#f08a4e','#f9b98c'];
+let G=GL,Rr=RL,NODATA='#d6d2c2';
+const LISA={HH:['#9a3a12','High-squeeze cluster'],LL:['#1c5e3d','Low-squeeze cluster'],HL:['#f6c39d','High squeeze ringed by low'],LH:['#b7d6a4','Low squeeze ringed by high'],ns:['#d6d2c2','Not significant']};
+function theme(){const d=isDark();G=d?GD:GL;Rr=d?RD:RL;NODATA=d?'#2a3530':'#d6d2c2';LISA.HH[0]=d?'#f08a4e':'#9a3a12';LISA.LL[0]=d?'#a0c987':'#1c5e3d';LISA.HL[0]=d?'#843816':'#f6c39d';LISA.LH[0]=d?'#377249':'#b7d6a4';LISA.ns[0]=NODATA}theme();
+// metric: key, label, ramp ('r' rust or 'g' green), breaks, formatter
+const M=[['squeeze','Squeeze Index','r',[0.6,0.7,0.8,0.9,1.0,1.1],v=>fmt(v,2)],
+ ['unprot','Share of nearby GP capacity that is private, unsubsidised (%)','r',[50,60,70,80,84,87],v=>fmt(v)+'%'],
+ ['apub','Public clinic access (doctors per 10,000)','g',[0.5,0.6,0.7,0.8,1.0,2.0],v=>fmt(v,1)],
+ ['aprot','Protected access: public + panel (doctors per 10,000)','g',[0.5,0.7,1.0,1.5,2.0,3.0],v=>fmt(v,1)],
+ ['atot','All GP access, public + private (doctors per 10,000)','g',[2.5,3,3.5,4,4.5,5.5],v=>fmt(v,1)],
+ ['tpub','Minutes to the nearest public clinic','g',[3,5,7,10,15,20],v=>fmt(v)],
+ ['tpri','Minutes to the nearest private GP','g',[2,3,5,7,10,15],v=>fmt(v)],
+ ['inc','Median household income (RM a month, 2020)','g',[5000,6500,7500,8500,9500,11000],v=>'RM '+fmt(v)],
+ ['lisa','Squeeze clusters (default settings)','l',null,null]];
+const S={view:'zone',metric:'squeeze',sc:'off'};let H=[],Z=null,CTX=null,FAC=null,meta={},map,ready=false;
+const P=()=>({p:+$('panel').value/100,k:+$('docs').value/6,thr:+$('thr').value,sc:S.sc});
+const FOCUS='N.29 Seri Serdang';
+function calc(o,inc,p){const pub=o['a_public_'+p.sc]*p.k,pri=o['a_private_'+p.sc],tot=pub+pri,prot=pub+p.p*pri,un=tot>0?1-prot/tot:0;
+  return {apub:pub,apri:pri,atot:tot,aprot:prot,unprot:un*100,squeeze:un*meta.mref/inc,tpub:o['t_public_'+p.sc],tpri:o['t_private_'+p.sc],inc}}
+function binColor(v,br,ramp){if(v==null||isNaN(v))return NODATA;let i=br.findIndex(b=>v<b);if(i<0)i=br.length;return ramp[i]}
+function setSc(s){S.sc=s;$('sOff').setAttribute('aria-pressed',s==='off');$('sPeak').setAttribute('aria-pressed',s==='peak');render()}
+function legend(m){if(m[2]==='l'){$('legend').innerHTML=Object.values(LISA).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');return}
+  const ramp=m[2]==='r'?Rr:G,br=m[3],f=m[4],inv=['tpub','tpri'].includes(m[0])?false:false;
+  const items=[`<span><i style="background:${ramp[0]}"></i>under ${f(br[0])}</span>`];for(let i=1;i<br.length;i++)items.push(`<span><i style="background:${ramp[i]}"></i>${f(br[i-1])} to ${f(br[i])}</span>`);items.push(`<span><i style="background:${ramp[6]}"></i>${f(br[br.length-1])} or more</span>`);
+  $('legend').innerHTML=`<b style="width:100%;font-weight:600">${esc(m[1])}</b>`+items.join('')+(m[0]==='lisa'?'':`<span><i style="background:none;border:2px solid var(--hot)"></i>High squeeze (${fmt(P().thr,2)}+)</span>`)}
+const ZN=z=>z.zone.replace(/^([NP])\.(\d+) (.*)$/,'$3 ($1.$2)');
+function render(){if(!ready)return;const p=P();
+  $('panelV').textContent=Math.round(p.p*100)+'%';$('docsV').textContent=$('docs').value;$('thrV').textContent=fmt(p.thr,2);
+  let T={pop:0,pub:0,pri:0,prot:0,hi:0,tpub:0,tpri:0,tpubOff:0,tpubPk:0,far:0};
+  for(const f of Z.features){const q=f.properties;q.c=calc(q,q.income_median,p);const w=q.population_total;T.pop+=w;T.pub+=q.c.apub*w;T.pri+=q.c.apri*w;T.prot+=q.c.aprot*w;if(q.c.squeeze>=p.thr)T.hi+=w;T.tpub+=q.c.tpub*w;T.tpri+=q.c.tpri*w;T.tpubOff+=q.t_public_off*w;T.tpubPk+=q.t_public_peak*w;T.far+=q['pop_far_pub'+(p.sc==='peak'?'_peak':'')]*w}
+  for(const h of H){h.c=calc(h,Z.features[h.z].properties.income_median,p)}
+  const un=1-T.prot/(T.pub+T.pri),ratio=T.pri/T.pub,ap=Math.round(un*10);
+  $('headline').textContent=un>0.5?`In the Klang Valley, about ${ap} in 10 GP doctors within easy reach charge private fees`:'Clinics everywhere, care that costs';
+  $('figs').innerHTML=[[fmt(un*100)+'%',`of the GP capacity within easy reach is private and unsubsidised${p.p>0?` (with ${Math.round(p.p*100)}% of private GPs on a panel)`:''}`],
+    [fmt(ratio,1)+' : 1',`private to public GP doctors per head, with ${p.k*6|0} doctors per Klinik Kesihatan`],
+    [fmt(Math.round(T.hi/1e5)/10,1)+' m',`people live in constituencies with a Squeeze Index of ${fmt(p.thr,2)} or more`],
+    [fmt(T.tpubOff/T.pop,0)+' → '+fmt(T.tpubPk/T.pop,0),`minutes, typical drive to a public clinic, off-peak and at peak hour (assumed traffic)`]].map(([n,t])=>`<div class="tile"><b>${n}</b><span>${esc(t)}</span></div>`).join('');
+  $('figs2').innerHTML=`<span><b>${fmt(meta.n_gp)}</b>private GP clinics mapped in the Klang Valley</span><span><b>${fmt(meta.n_pubclin)}</b>public clinics (${fmt(meta.n_kk)} Klinik Kesihatan)</span><span><b>${fmt(T.tpri/T.pop,0)} min</b>typical drive to the nearest private GP (${S.sc==='peak'?'peak':'off-peak'})</span><span><b>${fmt(T.far/T.pop*100,1)}%</b>live more than 15 minutes from a public clinic (${S.sc==='peak'?'peak':'off-peak'})</span>`;
+  const fq=Z.features.find(f=>f.properties.zone===FOCUS)?.properties;if(fq){$('coN').textContent=fmt(fq.c.unprot)+'% private';$('coT').textContent=`of the GP capacity within reach of Seri Serdang's ${fmt(Math.round(fq.population_total/1e3))},000 people is private, in a seat where the median household earns RM ${fmt(fq.income_median)} a month. Squeeze Index ${fmt(fq.c.squeeze,2)}, one of the highest in the Klang Valley.`}
+  const m=M.find(x=>x[0]===S.metric),ramp=m[2]==='r'?Rr:G;
+  const col=c=>S.metric==='lisa'?NODATA:binColor(c[S.metric],m[3],ramp);
+  for(const f of Z.features){const q=f.properties;q.col=S.metric==='lisa'?LISA[q.lisa][0]:col(q.c);q.hi=q.c.squeeze>=p.thr?1:0}
+  map.getSource('zones').setData(Z);
+  if(S.view==='hex'){map.getSource('hex').setData({type:'FeatureCollection',features:H.map((h,i)=>({type:'Feature',id:i,geometry:h.g,properties:{col:S.metric==='lisa'?LISA[Z.features[h.z].properties.lisa][0]:col(h.c)}}))})}
+  legend(m);
+  $('mapnote').textContent=(S.view==='hex'?'Hexagons are about 0.7 km²; each takes its constituency\'s median income. ':'')+(S.sc==='peak'?'Peak hour uses assumed slow-down factors, not measured traffic. ':'')+'Grey land outside the Klang Valley is the 15 km buffer used to avoid edge effects. Dots: large = hospitals (hollow = private), medium = Klinik Kesihatan, small = other public clinics or private GPs.';
+  table();qbars()}
+function qbars(){const zs=Z.features.map(f=>f.properties).slice().sort((a,b)=>a.income_median-b.income_median);const n=zs.length,groups=[];
+  for(let g=0;g<5;g++){const s=zs.slice(Math.round(g*n/5),Math.round((g+1)*n/5));let w=0,pr=0,pv=0,lo=Infinity,hi=0;for(const q of s){w+=q.population_total;pr+=q.c.aprot*q.population_total;pv+=(q.c.atot-q.c.aprot)*q.population_total;lo=Math.min(lo,q.income_median);hi=Math.max(hi,q.income_median)}groups.push({prot:pr/w,priv:pv/w,lo,hi,n:s.length})}
+  const mx=Math.max(...groups.map(g=>g.prot+g.priv));const L=['Lowest fifth','Second','Middle','Fourth','Highest fifth'];
+  $('qbars').innerHTML=groups.map((g,i)=>`<div class="qrow"><span>${L[i]}<br><em>RM ${fmt(g.lo/1000,1)}k–${fmt(g.hi/1000,1)}k</em></span><div class="qtrack" title="${fmt(g.prot,2)} protected, ${fmt(g.priv,2)} private"><span style="width:${g.prot/mx*100}%;background:var(--acc)"></span><span style="width:${g.priv/mx*100}%;background:var(--hot)"></span></div><em>${fmt(g.prot,1)} + ${fmt(g.priv,1)}</em></div>`).join('');
+  $('qnote').textContent=`The lowest-income fifth is mostly rural northern Selangor, where Klinik Kesihatan serve fewer people each, so public access per head is highest there. In the other four fifths, public access is flat while private supply rises with income.`}
+let sortK='squeeze',sortDir=-1;
+function table(){const rows=Z.features.map(f=>{const q=f.properties;return {d:ZN(q),st:q.state.replace('W.P. ',''),pop:q.population_total,inc:q.income_median,pov:q.poverty_incidence,apub:q.c.apub,apri:q.c.apri,unprot:q.c.unprot,tpub:q.c.tpub,squeeze:q.c.squeeze}});
+  rows.sort((a,b)=>sortDir*((a[sortK]??-1)-(b[sortK]??-1))||String(a.d).localeCompare(b.d));const mx=Math.max(...rows.map(r=>r.squeeze));
+  const cols=[['d','Constituency'],['st','State'],['pop','People'],['inc','Median income'],['pov','Poverty %'],['apub','Public / 10k'],['apri','Private / 10k'],['unprot','% private'],['tpub','Min to public'],['squeeze','Squeeze Index']];
+  $('tab').innerHTML=`<thead><tr>${cols.map(([k,l])=>`<th data-k="${k}" ${k===sortK?'aria-sort="descending"':''}>${l}</th>`).join('')}</tr></thead><tbody>`+rows.map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.st)}</td><td>${fmt(r.pop)}</td><td>RM ${fmt(r.inc)}</td><td>${fmt(r.pov,1)}</td><td>${fmt(r.apub,2)}</td><td>${fmt(r.apri,2)}</td><td>${fmt(r.unprot)}</td><td>${fmt(r.tpub,1)}</td><td>${fmt(r.squeeze,2)}<span class="bar" style="width:${Math.max(0,r.squeeze/mx*60)}px"></span></td></tr>`).join('')+'</tbody>';
+  $('tab').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortDir=k===sortK?-sortDir:(k==='d'||k==='st'?1:-1);sortK=k;render()})}
+function setView(v){S.view=v;$('vZone').setAttribute('aria-pressed',v==='zone');$('vHex').setAttribute('aria-pressed',v==='hex');
+  if(map&&ready){map.setLayoutProperty('hex-fill','visibility',v==='hex'?'visible':'none');map.setPaintProperty('zone-fill','fill-opacity',v==='hex'?0:0.92)}
+  if(v==='hex'&&S.metric==='lisa'){S.metric='squeeze';$('metric').value='squeeze'}
+  $('metric').querySelector('option[value=lisa]').disabled=v==='hex';render()}
+$('metric').innerHTML=M.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
+const css=v=>{const x=getComputedStyle(document.documentElement).getPropertyValue(v).trim(),m=x.match(/light-dark\((.*),(.*)\)/);return m?(isDark()?m[2]:m[1]).trim():x};
+function zoneDetail(q,c,title){return `<h3 style="margin:0">${esc(title)}</h3><dl><dt>People (2020)</dt><dd>${fmt(q.population_total)}</dd><dt>Median household income</dt><dd>RM ${fmt(q.income_median)}</dd><dt>Poverty rate</dt><dd>${fmt(q.poverty_incidence,1)}%</dd><dt>Public access / 10k</dt><dd>${fmt(c.apub,2)}</dd><dt>Panel (Tier 2) / 10k</dt><dd>${fmt(c.aprot-c.apub,2)}</dd><dt>All private / 10k</dt><dd>${fmt(c.apri,2)}</dd><dt>Private, unsubsidised</dt><dd>${fmt(c.unprot)}%</dd><dt>To public clinic</dt><dd>~${fmt(c.tpub,1)} min</dd><dt>To private GP</dt><dd>~${fmt(c.tpri,1)} min</dd><dt>Squeeze Index</dt><dd><b>${fmt(c.squeeze,2)}</b></dd>${q.lisa?`<dt>Cluster</dt><dd>${esc(LISA[q.lisa][1])}</dd>`:''}</dl>`}
+const AS=[['Study area','56 Selangor DUNs, 11 Kuala Lumpur parliamentary seats and Putrajaya (68 areas, 9.09 million people in 2020). Roads, clinics and people extend 15 km past the boundary.','Kuala Lumpur and Putrajaya have no DUNs, so they are scored at parliamentary-seat level: larger areas, so more averaging.'],
+ ['Public supply (Tier 1)','Klinik Kesihatan = 6 doctors each (slider); Klinik Komuniti and Klinik Kesihatan Ibu dan Anak = 1 each. Klinik Desa (nurse-led) excluded. The slider scales all public capacity.','The 6-doctor median comes from published Selangor studies. Big urban KKs have far more staff, so public access may be understated in the city.'],
+ ['Subsidised supply (Tier 2)','Slider: a share of every private GP\'s capacity is treated as financially protected. Default 0%.','A uniform share is a placeholder for real panel locations. Real panels cluster in some areas, which this cannot show.'],
+ ['Private supply (Tier 3)','3,081 private GP clinics in the Klang Valley from Overture Maps places, 1 doctor each','Some clinics are missing or closed; a few non-GP clinics may slip through the name filter. Multi-doctor polyclinics count as one.'],
+ ['Distance bands','E2SFCA, 30-minute catchment: 0–10 min weight 1, 10–20 min 0.68, 20–30 min 0.22','A shorter catchment (e.g. 15 min) would make urban differences sharper.'],
+ ['Off-peak speeds','Motorway 90, trunk 70, primary 50, secondary 40, tertiary 35, residential 25, service 15 km/h; footpaths 4 km/h','Speed-limit tags, one-way streets and turn bans are ignored.'],
+ ['Peak hour (slider)','Speeds × 0.40 on motorways and trunk roads, × 0.45 primary, × 0.5 secondary, × 0.6 tertiary, × 0.75–0.8 local streets','Assumed, not measured. Real congestion varies by corridor and direction.'],
+ ['Getting to the road','Straight line from each ~550 m population block to the nearest mapped junction at 10 km/h','Small in the city, but adds a minute or two in plantation and kampung areas.'],
+ ['Population','Meta 30 m settlement layer summed into ~550 m blocks, rescaled to 2020 Census constituency totals','New housing estates built after the imagery date are missed.'],
+ ['Income','2020 Census constituency median household income (DOSM); Klang Valley reference = RM 8,908 (population-weighted)','One value per constituency. Pre-dates post-pandemic inflation.'],
+ ['High squeeze','Squeeze Index at or above 0.95 (slider)','A working cut-off for exploring, not an official threshold.']];
+$('atab').innerHTML=AS.map(r=>`<tr><td>${esc(r[0])}</td><td style="text-align:left;white-space:normal">${esc(r[1])}</td><td style="text-align:left;white-space:normal">${esc(r[2])}</td></tr>`).join('');
+['panel','docs','thr'].forEach(k=>$(k).addEventListener('input',render));
+$('sOff').onclick=()=>setSc('off');$('sPeak').onclick=()=>setSc('peak');$('vZone').onclick=()=>setView('zone');$('vHex').onclick=()=>setView('hex');
+$('metric').onchange=e=>{S.metric=e.target.value;render()};
+const KV=[[100.8,2.58],[101.97,3.88]];
+$('coBtn').onclick=()=>{$('callout').hidden=true;map.setLayoutProperty('focus-line','visibility','none');map.fitBounds(KV,{padding:20,duration:900})};
+Promise.all(['data/kv_hex.json','data/kv_zones.geojson','data/kv_context.geojson','data/kv_facilities.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json()}))).then(([hx,zs,ctx,fc])=>{
+  meta=hx.meta;H=hx.rows.map(r=>{const o={};hx.cols.forEach((k,i)=>o[k]=r[i]);o.g={type:'Polygon',coordinates:[h3.cellToBoundary(o.h,true)]};return o});
+  Z=zs;Z.features.forEach((f,i)=>f.id=i);CTX=ctx;
+  const pts=[...fc.clinics.map(([x,y,g,n])=>({x,y,g,n})),...fc.hospitals.map(([x,y,g,n,t,b,u])=>({x,y,g,n,t,b,u}))];
+  FAC={type:'FeatureCollection',features:pts.map(p=>({type:'Feature',geometry:{type:'Point',coordinates:[p.x,p.y]},properties:p}))};
+  const fz=Z.features.find(f=>f.properties.zone===FOCUS);let b=[180,90,-180,-90];const walk=c=>typeof c[0]==='number'?(b=[Math.min(b[0],c[0]),Math.min(b[1],c[1]),Math.max(b[2],c[0]),Math.max(b[3],c[1])]):c.forEach(walk);walk(fz.geometry.coordinates);
+  const narrow=$('map').clientWidth<600;
+  map=new maplibregl.Map({container:'map',bounds:[[b[0]-0.12,b[1]-0.08],[b[2]+0.12,b[3]+0.08]],fitBoundsOptions:{padding:narrow?{top:20,left:20,right:20,bottom:200}:{top:30,bottom:30,right:30,left:370}},attributionControl:false,
+    style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':css('--sea')}}]}});
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+  map.on('load',()=>{
+    map.addSource('ctx',{type:'geojson',data:CTX});map.addSource('zones',{type:'geojson',data:Z});map.addSource('hex',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addSource('fac',{type:'geojson',data:FAC});
+    map.addLayer({id:'ctx-fill',type:'fill',source:'ctx',paint:{'fill-color':css('--out')}});
+    map.addLayer({id:'ctx-line',type:'line',source:'ctx',paint:{'line-color':css('--bg'),'line-width':1}});
+    map.addLayer({id:'zone-fill',type:'fill',source:'zones',paint:{'fill-color':['get','col'],'fill-opacity':0.92}});
+    map.addLayer({id:'hex-fill',type:'fill',source:'hex',layout:{visibility:'none'},paint:{'fill-color':['get','col'],'fill-opacity':0.95}});
+    map.addLayer({id:'zone-line',type:'line',source:'zones',paint:{'line-color':css('--bg'),'line-width':0.9}});
+    map.addLayer({id:'zone-hi',type:'line',source:'zones',filter:['==',['get','hi'],1],paint:{'line-color':css('--hot'),'line-width':2.2}});
+    map.addLayer({id:'focus-line',type:'line',source:'zones',filter:['==',['get','zone'],FOCUS],paint:{'line-color':css('--ink'),'line-width':2,'line-dasharray':[2,1.5]}});
+    map.addLayer({id:'fac-gp',type:'circle',source:'fac',filter:['==',['get','g'],'gp'],layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,1.4,12,3],'circle-color':css('--hot'),'circle-opacity':0.8}});
+    map.addLayer({id:'fac-pub',type:'circle',source:'fac',filter:['in',['get','g'],['literal',['kk','kkom','kkia']]],paint:{'circle-radius':['match',['get','g'],'kk',4,2.6],'circle-color':css('--ink'),'circle-stroke-color':css('--bg'),'circle-stroke-width':1}});
+    map.addLayer({id:'fac-xh',type:'circle',source:'fac',filter:['==',['get','g'],'xh'],layout:{visibility:'none'},paint:{'circle-radius':4.5,'circle-color':css('--bg'),'circle-stroke-color':css('--ink'),'circle-stroke-width':1.6}});
+    map.addLayer({id:'fac-hos',type:'circle',source:'fac',filter:['==',['get','g'],'ph'],paint:{'circle-radius':6,'circle-color':css('--ink'),'circle-stroke-color':css('--bg'),'circle-stroke-width':2}});
+    ready=true;$('load').remove();$('callout').hidden=false;setView('zone')});
+  const tog=(id,l)=>$(id).onchange=e=>map.setLayoutProperty(l,'visibility',e.target.checked?'visible':'none');tog('fPub','fac-pub');tog('fGp','fac-gp');tog('fHos','fac-hos');tog('fXh','fac-xh');
+  const retheme=()=>{if(!ready)return;theme();map.setPaintProperty('bg','background-color',css('--sea'));map.setPaintProperty('ctx-fill','fill-color',css('--out'));['ctx-line','zone-line'].forEach(l=>map.setPaintProperty(l,'line-color',css('--bg')));map.setPaintProperty('zone-hi','line-color',css('--hot'));map.setPaintProperty('focus-line','line-color',css('--ink'));map.setPaintProperty('fac-gp','circle-color',css('--hot'));map.setPaintProperty('fac-pub','circle-color',css('--ink'));map.setPaintProperty('fac-pub','circle-stroke-color',css('--bg'));map.setPaintProperty('fac-hos','circle-color',css('--ink'));map.setPaintProperty('fac-hos','circle-stroke-color',css('--bg'));map.setPaintProperty('fac-xh','circle-color',css('--bg'));map.setPaintProperty('fac-xh','circle-stroke-color',css('--ink'));render()};
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  const tip=$('tip');
+  map.on('mousemove',e=>{const l=['fac-hos','fac-xh','fac-pub','fac-gp',S.view==='hex'?'hex-fill':'zone-fill'].filter(x=>map.getLayoutProperty(x,'visibility')!=='none');const f=map.queryRenderedFeatures(e.point,{layers:l})[0];
+    if(!f){tip.style.display='none';map.getCanvas().style.cursor='';return}map.getCanvas().style.cursor='pointer';let html;const q=f.properties;
+    if(f.layer.id.startsWith('fac')){html=`<b>${esc(q.n)}</b>`+(q.g==='ph'?`<br>${esc(q.t)}${q.b?` · ${fmt(q.b)} beds`:''}${q.u?` · ${fmt(q.u)}% bed use`:' · bed use not reported'}`:q.g==='xh'?'<br>Private hospital (approximate, from Overture)':q.g==='gp'?'<br>Private GP clinic':'<br>Public clinic')}
+    else if(f.layer.id==='hex-fill'){const h=H[f.id],z=Z.features[h.z].properties;html=`<b>${esc(ZN(z))}</b><br>${fmt(h.pop)} people · ${fmt(h.c.unprot)}% private · Squeeze ${fmt(h.c.squeeze,2)}`}
+    else{const z=Z.features[f.id].properties;html=`<b>${esc(ZN(z))}</b><br>RM ${fmt(z.income_median)} median · ${fmt(z.c.unprot)}% private · Squeeze ${fmt(z.c.squeeze,2)}`}
+    tip.innerHTML=html;tip.style.display='block';const W=$('map').clientWidth;tip.style.left=Math.min(e.point.x+14,W-290)+'px';tip.style.top=(e.point.y+14)+'px'});
+  map.on('mouseout',()=>tip.style.display='none');
+  map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:[S.view==='hex'?'hex-fill':'zone-fill']})[0];if(!f)return;$('detail').classList.remove('mute');
+    if(S.view==='hex'){const h=H[f.id],z=Z.features[h.z].properties;$('detail').innerHTML=zoneDetail(z,h.c,'Hexagon in '+ZN(z)).replace('People (2020)','People in hexagon').replace(fmt(z.population_total),fmt(h.pop))}else{const z=Z.features[f.id].properties;$('detail').innerHTML=zoneDetail(z,z.c,ZN(z))}});
+}).catch(err=>{$('load').textContent='The map data did not load ('+err.message+'). Try reloading the page.'});
+}
+</script>
+</body>
+</html>
