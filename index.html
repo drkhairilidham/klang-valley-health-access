@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clinics everywhere, care that costs: the Klang Valley squeeze</title>
 <meta name="claude:search" content="An interactive map of the Klang Valley (Selangor, Kuala Lumpur, Putrajaya) comparing public and private GP access with a tiered E2SFCA model and a Squeeze Index that weighs private-only access against household income, by state constituency (DUN) and hexagon. Includes peak-hour and subsidy-panel scenarios, a ranked constituency table and a plain-language guide to the GIS methods.">
+<meta name="author" content="Khairil Idham Ismail">
 <meta name="description" content="In the Klang Valley, about four in five GP doctors within a short drive work in private clinics. A constituency-level map of who is squeezed between crowded public clinics and private fees.">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Clinics everywhere, care that costs: the Klang Valley squeeze">
@@ -40,6 +41,7 @@ a{color:var(--acc)}html{scroll-padding-top:24px}
 .hero svg{position:absolute;inset:0;width:100%;height:100%}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--bg) 8%,color-mix(in srgb,var(--bg) 70%,transparent) 42%,transparent 62%);pointer-events:none}
 .hero .wrap{position:relative;z-index:1;width:100%;padding:clamp(36px,7vw,96px) max(5vw,18px) 0}
+.byline{font-size:15px;font-weight:600;margin:16px 0 0 -8px;display:inline-block;background:var(--bg);padding:2px 8px;border-radius:6px}
 .kick{font-size:15px;font-weight:500;color:var(--mute);margin:0 0 18px}
 .dek{font-size:clamp(17px,1.6vw,20px);max-width:46ch;margin:0}
 .cue{position:absolute;z-index:1;left:max(5vw,18px);bottom:22px;font-size:14px;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);padding:6px 10px;border-radius:8px}
@@ -130,6 +132,7 @@ footer{font-size:14px}
     <p class="kick">Klang Valley, Malaysia · A healthcare access map</p>
     <h1 id="headline">Clinics everywhere, care that costs</h1>
     <p class="dek">There is a GP on almost every row of shop-lots. But most of them charge private fees, and the public clinics that don't are few and crowded. This map shows where that squeeze lands hardest.</p>
+    <p class="byline">By Khairil Idham Ismail</p>
   </div>
   <a class="cue" href="#figures">See the numbers<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></a>
 </header>
@@ -142,7 +145,7 @@ footer{font-size:14px}
 <section class="band" style="padding-top:0"><div class="wrap intro">
   <div class="prose">
     <p>In rural Sabah the problem is distance. In the Klang Valley it isn't: almost everyone lives within ten minutes of a doctor. The question here is <b>whether that doctor is one the household can afford</b>. This page splits GP supply into tiers by who pays, measures access to each with the same method, and then asks: where is most of the nearby care private, in neighbourhoods where incomes are lower? That gap is the <b>Squeeze Index</b>.</p>
-    <p class="mute small">Sister page to <i>Far from care in Sabah</i>. Built from open data only. Views are personal and do not represent the Ministry of Health Malaysia.</p>
+    <p class="mute small">Sister page to <a href="https://drkhairilidham.github.io/sabah-health-access/"><i>Far from care in Sabah</i></a>. Built from open data only. Views are personal and do not represent the Ministry of Health Malaysia.</p>
   </div>
   <nav class="nav" aria-label="Sections"><a href="#map-sec">Map</a><a href="#income">By income</a><a href="#zones">Constituency table</a><a href="#squeeze">The Squeeze Index</a><a href="#learn">Learn the GIS</a><a href="#assume">Assumptions</a><a href="#gaps">Data gaps</a><a href="#sources">Sources</a></nav>
 </div></section>
@@ -245,7 +248,8 @@ footer{font-size:14px}
     <li>Distance-band weights: Luo W, Qi Y (2009). An enhanced two-step floating catchment area (E2SFCA) method. <i>Health &amp; Place</i> 15(4).</li>
     <li>Hexagon grid: <a href="https://h3geo.org">H3</a>. Map: MapLibre GL JS. No background street map is shown on this page.</li>
   </ul>
-  <p class="small mute">Views are personal and do not represent the Ministry of Health Malaysia.</p>
+  <p class="small">By Khairil Idham Ismail. See also: <a href="https://drkhairilidham.github.io/sabah-health-access/">Far from care in Sabah</a>.</p>
+<p class="small mute">Views are personal and do not represent the Ministry of Health Malaysia.</p>
 </div></section>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/h3-js@4.1.0/dist/h3-js.umd.js"></script>
